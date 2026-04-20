@@ -8,6 +8,11 @@ Const LocalAdminsSID	= "S-1-5-32-544"
 Const LocalUsersSID	= "S-1-5-32-545"
 Const ElevatedSID	= "S-1-16-12288"
 
+'дополнительные аргументы, которые privelegeMe допишет в командную строку эскалированного дочернего процесса
+'по умолчанию пусто (поведение не меняется). Скрипт может присвоить этой переменной строку ДО вызова privelegeMe,
+'например чтобы пробросить абсолютный путь, вычисленный в parent'е: privelegeMeExtraArgs = "/offline:""C:\dir\file.dat"""
+Dim privelegeMeExtraArgs : privelegeMeExtraArgs = ""
+
 
 'USER RIGHTS ROUTINE -----------------------------------------------------------------
 
@@ -161,9 +166,12 @@ sub privelegeMe()
 				Halt ( "Child process failed to achieve elevated state" )
 			else
 				Msg " - forking priveleged process ..."
-				dim shellCmd : shellCmd = Chr(34) & WScript.ScriptFullName & Chr(34) & getArgsStr & " privelege_me_forked"
+				dim extraArgs : extraArgs = ""
+				if Len(privelegeMeExtraArgs) > 0 then extraArgs = " " & privelegeMeExtraArgs
+				dim shellCmd : shellCmd = Chr(34) & WScript.ScriptFullName & Chr(34) & getArgsStr & extraArgs & " privelege_me_forked"
 				debugMsg "Running " & shellcmd & " ... "
 				'передаём текущую рабочую директорию, иначе ShellExecute с runas ставит CWD=%SystemRoot%\System32 и скрипт теряет контекст вызова
+				'(замечание: при UAC-consent Windows всё равно может перекрыть CWD; для надёжного проброса используйте privelegeMeExtraArgs)
 				objShell.ShellExecute "cscript.exe", shellCmd, wshShell.CurrentDirectory, "runas", 1
 				Halt ( "Parent process exiting due to unpriveleged state" )
 			end if

@@ -1,7 +1,9 @@
 'Библиотечка с маленькими полезными функциями, которые обязательно пригодятся
 'без этого ну никак не обойтись
 Option Explicit
-Const coreLibVer="3.0"
+Const coreLibVer="3.1"
+'v3.1  ! argVal корректно обрабатывает значения с двоеточиями (пути C:\...); раньше Split(":") резал на части,
+'        и arg("key") для "key:val" возвращал true вместо "val". Теперь первое двоеточие - разделитель.
 'v3.0  * Код работы с WMI, Переменными окружения, UAC, временем и реестром вынесен в отдельный библиотеки
 '		Добавлены DebugMsgTextIfError, DebugMsgIfError, MsgTextIfError
 '		Добавлена простановка флажка ошибки в случае срабатывания этих функций
@@ -363,13 +365,15 @@ end function
 
 
 function argVal(ByVal argument)
-'возвращает имя аргумента из пары аргумент:значение
-	dim tokens
-	tokens=Split(argument,":")
-	if (Ubound(tokens)<2) then
-		argVal=true
+'возвращает значение аргумента из пары аргумент:значение
+'разделителем считается ПЕРВОЕ двоеточие, всё что после - значение (включая двоеточия в путях типа C:\...)
+'если двоеточия нет - возвращает true
+	dim colonPos
+	colonPos = InStr(1, argument, ":")
+	if colonPos = 0 then
+		argVal = true
 	else
-		argVal=tokens(1)
+		argVal = Mid(argument, colonPos + 1)
 	end if
 end function
 
