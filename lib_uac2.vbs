@@ -1,8 +1,8 @@
-'Библиотечка работы с полномочиями пользователя/процесса
+'Р‘РёР±Р»РёРѕС‚РµС‡РєР° СЂР°Р±РѕС‚С‹ СЃ РїРѕР»РЅРѕРјРѕС‡РёСЏРјРё РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ/РїСЂРѕС†РµСЃСЃР°
 Option Explicit
 
 
-' Хорошо известные SID:
+' РҐРѕСЂРѕС€Рѕ РёР·РІРµСЃС‚РЅС‹Рµ SID:
 Const LocalSystemSID	= "S-1-5-18"
 Const LocalAdminsSID	= "S-1-5-32-544"
 Const LocalUsersSID	= "S-1-5-32-545"
@@ -11,7 +11,7 @@ Const ElevatedSID	= "S-1-16-12288"
 
 'USER RIGHTS ROUTINE -----------------------------------------------------------------
 
-'проверка админских привелегий через whoami
+'РїСЂРѕРІРµСЂРєР° Р°РґРјРёРЅСЃРєРёС… РїСЂРёРІРµР»РµРіРёР№ С‡РµСЂРµР· whoami
 'http://stackoverflow.com/questions/1599567/vbscript-check-if-the-script-has-administrative-permissions
 Function UserPerms (PermissionQuery)
 	UserPerms = False  ' False unless proven otherwise
@@ -39,7 +39,7 @@ Function UserPerms (PermissionQuery)
 	DebugMsg ("Checking " & PermissionQuery & " permissions complete")
 End Function
 
-'проверка включен ли UAC
+'РїСЂРѕРІРµСЂРєР° РІРєР»СЋС‡РµРЅ Р»Рё UAC
 Function UACTurnedOn ()
 	If regExists("HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\EnableLUA") then
 		if WshShell.RegRead("HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\EnableLUA") = 0 Then
@@ -53,8 +53,8 @@ Function UACTurnedOn ()
 	end if
 End Function
 
-'С правами следующая история: от имени SYSTEM дополнительно ELEVATED
-'права не нужны, а от юзера-админа нужны только если включен UAC
+'РЎ РїСЂР°РІР°РјРё СЃР»РµРґСѓСЋС‰Р°СЏ РёСЃС‚РѕСЂРёСЏ: РѕС‚ РёРјРµРЅРё SYSTEM РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅРѕ ELEVATED
+'РїСЂР°РІР° РЅРµ РЅСѓР¶РЅС‹, Р° РѕС‚ СЋР·РµСЂР°-Р°РґРјРёРЅР° РЅСѓР¶РЅС‹ С‚РѕР»СЊРєРѕ РµСЃР»Рё РІРєР»СЋС‡РµРЅ UAC
 function checkFullAdminRights()
 	Msg "Checking admin permissions ..."
 	If (UserPerms("System")) Then
@@ -77,11 +77,11 @@ function checkFullAdminRights()
 end function
 
 
-'Стандартная функция с сайта майкрософт, для запуска логон скриптов в системах
-'с включенным UAC. Суть в том, что логон скрипт запускается в привелигированном
-'процессе а десктом в обычном, и все примапленные в привелигерованном процессе
-'диски в десктопе потом не видны. Эта функция через шедулер пущает внешнюю программу
-'в непривелигированном процессе
+'РЎС‚Р°РЅРґР°СЂС‚РЅР°СЏ С„СѓРЅРєС†РёСЏ СЃ СЃР°Р№С‚Р° РјР°Р№РєСЂРѕСЃРѕС„С‚, РґР»СЏ Р·Р°РїСѓСЃРєР° Р»РѕРіРѕРЅ СЃРєСЂРёРїС‚РѕРІ РІ СЃРёСЃС‚РµРјР°С…
+'СЃ РІРєР»СЋС‡РµРЅРЅС‹Рј UAC. РЎСѓС‚СЊ РІ С‚РѕРј, С‡С‚Рѕ Р»РѕРіРѕРЅ СЃРєСЂРёРїС‚ Р·Р°РїСѓСЃРєР°РµС‚СЃСЏ РІ РїСЂРёРІРµР»РёРіРёСЂРѕРІР°РЅРЅРѕРј
+'РїСЂРѕС†РµСЃСЃРµ Р° РґРµСЃРєС‚РѕРј РІ РѕР±С‹С‡РЅРѕРј, Рё РІСЃРµ РїСЂРёРјР°РїР»РµРЅРЅС‹Рµ РІ РїСЂРёРІРµР»РёРіРµСЂРѕРІР°РЅРЅРѕРј РїСЂРѕС†РµСЃСЃРµ
+'РґРёСЃРєРё РІ РґРµСЃРєС‚РѕРїРµ РїРѕС‚РѕРј РЅРµ РІРёРґРЅС‹. Р­С‚Р° С„СѓРЅРєС†РёСЏ С‡РµСЂРµР· С€РµРґСѓР»РµСЂ РїСѓС‰Р°РµС‚ РІРЅРµС€РЅСЋСЋ РїСЂРѕРіСЂР°РјРјСѓ
+'РІ РЅРµРїСЂРёРІРµР»РёРіРёСЂРѕРІР°РЅРЅРѕРј РїСЂРѕС†РµСЃСЃРµ
 function launchPad (ByVal strAppPath)
 	const TriggerTypeRegistration = 7
 	const ActionTypeExecutable = 0
@@ -118,11 +118,11 @@ function launchPad (ByVal strAppPath)
 	end if
 end function
 
-'запускает текущий скрипт от непривилегированного пользователя, если текущий процесс не такой
+'Р·Р°РїСѓСЃРєР°РµС‚ С‚РµРєСѓС‰РёР№ СЃРєСЂРёРїС‚ РѕС‚ РЅРµРїСЂРёРІРёР»РµРіРёСЂРѕРІР°РЅРЅРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ, РµСЃР»Рё С‚РµРєСѓС‰РёР№ РїСЂРѕС†РµСЃСЃ РЅРµ С‚Р°РєРѕР№
 sub unPrivelegeMe()
 	if UACTurnedOn then
 		if (UserPerms("Elevated")) Then
-			'тут надо обработать NOLAUNCHPAD в параметрах для запрета бесконечной рекурсии
+			'С‚СѓС‚ РЅР°РґРѕ РѕР±СЂР°Р±РѕС‚Р°С‚СЊ NOLAUNCHPAD РІ РїР°СЂР°РјРµС‚СЂР°С… РґР»СЏ Р·Р°РїСЂРµС‚Р° Р±РµСЃРєРѕРЅРµС‡РЅРѕР№ СЂРµРєСѓСЂСЃРёРё
 			launchPad Wscript.ScriptFullName & getArgsStr & " unprivelege_me_forked"
 			Msg Wscript.ScriptFullName
 			Halt ( "Parent process exiting due to priveleged state" )
@@ -134,7 +134,7 @@ sub unPrivelegeMe()
 	end if
 end sub
 
-'запускает текущий скрипт от непривилегированного пользователя, если текущий процесс не такой
+'Р·Р°РїСѓСЃРєР°РµС‚ С‚РµРєСѓС‰РёР№ СЃРєСЂРёРїС‚ РѕС‚ РЅРµРїСЂРёРІРёР»РµРіРёСЂРѕРІР°РЅРЅРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ, РµСЃР»Рё С‚РµРєСѓС‰РёР№ РїСЂРѕС†РµСЃСЃ РЅРµ С‚Р°РєРѕР№
 sub forceUnPrivelegeMe()
 	if arg("privelege_me_forked") then
 		Msg "Unpriveleged child process detected"
@@ -145,7 +145,7 @@ sub forceUnPrivelegeMe()
 	End if
 end sub
 
-'запускает текущий скрипт от привилегированного пользователя, если текущий процесс не такой
+'Р·Р°РїСѓСЃРєР°РµС‚ С‚РµРєСѓС‰РёР№ СЃРєСЂРёРїС‚ РѕС‚ РїСЂРёРІРёР»РµРіРёСЂРѕРІР°РЅРЅРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ, РµСЃР»Рё С‚РµРєСѓС‰РёР№ РїСЂРѕС†РµСЃСЃ РЅРµ С‚Р°РєРѕР№
 sub privelegeMe()
 	Msg "Running as " & Username
 	if UACTurnedOn then
@@ -163,7 +163,8 @@ sub privelegeMe()
 				Msg " - forking priveleged process ..."
 				dim shellCmd : shellCmd = Chr(34) & WScript.ScriptFullName & Chr(34) & getArgsStr & " privelege_me_forked"
 				debugMsg "Running " & shellcmd & " ... "
-				objShell.ShellExecute "cscript.exe", shellCmd , , "runas", 1 
+				'РїРµСЂРµРґР°С‘Рј С‚РµРєСѓС‰СѓСЋ СЂР°Р±РѕС‡СѓСЋ РґРёСЂРµРєС‚РѕСЂРёСЋ, РёРЅР°С‡Рµ ShellExecute СЃ runas СЃС‚Р°РІРёС‚ CWD=%SystemRoot%\System32 Рё СЃРєСЂРёРїС‚ С‚РµСЂСЏРµС‚ РєРѕРЅС‚РµРєСЃС‚ РІС‹Р·РѕРІР°
+				objShell.ShellExecute "cscript.exe", shellCmd, wshShell.CurrentDirectory, "runas", 1
 				Halt ( "Parent process exiting due to unpriveleged state" )
 			end if
 		End if

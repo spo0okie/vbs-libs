@@ -90,10 +90,8 @@ function invSendCompData(data)
 end function
 
 
-'обновлеят запись компьютера в БД, если в качестве compID передано -1, то создает новую
-'возвращает ID созданной/обновленной записи
-function invPushComp(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal mac)
-	'datetime = Replace(timeGetUtcTimestamp,"/","-")
+'строит URL-encoded data-пакет инвентаризации (без отправки и без записи на диск)
+function invBuildCompData(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal mac)
 	dim data : data=_
 	"&name="&Url.Encode(name)&_
 	"&os="&Url.Encode(OS)&_
@@ -101,14 +99,20 @@ function invPushComp(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal m
 	"&raw_soft="&Url.Encode(sw)&_
 	"&raw_version="&Url.Encode(scrVer)&_
 	"&ip="&Url.Encode(ip)&_
-	"&mac="&Url.Encode(mac) '&_
-	'"&updated_at="&Url.Encode(datetime)
+	"&mac="&Url.Encode(mac)
 
 	dim savedCompID : savedCompID=regRead(inventoryCompIDRegStorage)
-
 	if (Len(savedCompID)>0) then
 		data=data&"&id="&savedCompID
 	end if
+
+	invBuildCompData = data
+end function
+
+'обновлеят запись компьютера в БД, если в качестве compID передано -1, то создает новую
+'возвращает ID созданной/обновленной записи
+function invPushComp(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal mac)
+	dim data : data = invBuildCompData(name, OS, hw, sw, ip, mac)
 
 	'сохраняем данные в отдельный файлик. На случай если с сервером связаться не удастся
 	writeFile WorkDir & scrName & ".dat", data
