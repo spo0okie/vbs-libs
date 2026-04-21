@@ -90,8 +90,13 @@ function invSendCompData(data)
 end function
 
 
-'строит URL-encoded data-пакет инвентаризации (без отправки и без записи на диск)
-function invBuildCompData(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal mac)
+'строит URL-encoded data-пакет инвентаризации (без отправки и без записи на диск).
+'compId - идентификатор записи в БД инвентаризации для update-сценария. Если числовое значение > 0,
+'дописывает в data параметр &id=<compId>. Любое иное значение (-1, пустая строка, False, не-число)
+'приведёт к сборке пакета БЕЗ &id - сервер создаст новую запись по имени.
+'Для offline-передачи (файл уедет в другую сеть/инсталляцию) id обязательно должен быть -1,
+'иначе сервер примет данные с чужим id.
+function invBuildCompData(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal mac, byVal compId)
 	dim data : data=_
 	"&name="&Url.Encode(name)&_
 	"&os="&Url.Encode(OS)&_
@@ -101,9 +106,8 @@ function invBuildCompData(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, by
 	"&ip="&Url.Encode(ip)&_
 	"&mac="&Url.Encode(mac)
 
-	dim savedCompID : savedCompID=regRead(inventoryCompIDRegStorage)
-	if (Len(savedCompID)>0) then
-		data=data&"&id="&savedCompID
+	if IsNumeric(compId) then
+		if CLng(compId) > 0 then data = data & "&id=" & compId
 	end if
 
 	invBuildCompData = data
@@ -112,7 +116,10 @@ end function
 'обновлеят запись компьютера в БД, если в качестве compID передано -1, то создает новую
 'возвращает ID созданной/обновленной записи
 function invPushComp(byVal name, byVal OS, byVal hw, byVal sw, byVal ip, byVal mac)
-	dim data : data = invBuildCompData(name, OS, hw, sw, ip, mac)
+	dim savedCompID : savedCompID = regRead(inventoryCompIDRegStorage)
+	dim cid
+	if Len(savedCompID) > 0 then cid = savedCompID else cid = -1
+	dim data : data = invBuildCompData(name, OS, hw, sw, ip, mac, cid)
 
 	'сохраняем данные в отдельный файлик. На случай если с сервером связаться не удастся
 	writeFile WorkDir & scrName & ".dat", data
