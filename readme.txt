@@ -1,3 +1,13 @@
+v6.3 21.04.26
+ lib_core2 (v3.2)
+ + argsStrToArray(s) - парсер строки аргументов в массив (учитывает кавычки)
+ + argsStrOverride(source, override) - merge двух argline: значения из override перекрывают
+   одноимённые из source, новые имена добавляются в конец.
+   Пример: argsStrOverride("a1 a2:2", "a2:7 a4:false") = "a1 a2:7 a4:false"
+ lib_uac2
+ * privelegeMe теперь делает argsStrOverride(getArgsStr, privelegeMeExtraArgs) вместо простой
+   конкатенации. Благодаря этому в argv elevated-процесса нет дубликатов: extra ПЕРЕКРЫВАЕТ
+   одноимённые оригиналы. Вызывающий код может пользоваться штатным arg() без магии "последнего match".
 v6.2 20.04.26
  lib_core2 (v3.1)
  ! argVal корректно обрабатывает значения с двоеточиями (C:\...): раньше Split(":") портил разбор

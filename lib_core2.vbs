@@ -1,7 +1,11 @@
 'Библиотечка с маленькими полезными функциями, которые обязательно пригодятся
 'без этого ну никак не обойтись
 Option Explicit
-Const coreLibVer="3.1"
+Const coreLibVer="3.2"
+'v3.2  + argsStrToArray(s) - парсер строки аргументов в массив с учётом кавычек
+'      + argsStrOverride(source, override) - merge двух argline: значения из override перекрывают
+'        одноимённые из source, новые имена добавляются в конец. Используется в privelegeMe для
+'        подмены аргументов при UAC-эскалации (lib_uac2 v6.3).
 'v3.1  ! argVal корректно обрабатывает значения с двоеточиями (пути C:\...); раньше Split(":") резал на части,
 '        и arg("key") для "key:val" возвращал true вместо "val". Теперь первое двоеточие - разделитель.
 'v3.0  * Код работы с WMI, Переменными окружения, UAC, временем и реестром вынесен в отдельный библиотеки
@@ -405,12 +409,96 @@ function argList(ByVal glue)
 	list=""
 
 	for i = 0 to WScript.Arguments.Count-1
-		if (i>0) then 
+		if (i>0) then
 			list=list&glue
 		end if
 		list=list&WScript.Arguments(i)
 	next
 	argList=list
+end function
+
+'разбивает строку аргументов на массив токенов, учитывая кавычки:
+'содержимое в "..." считается частью одного токена даже если содержит пробелы.
+'кавычки сохраняются в токене (чтобы при повторной сборке командной строки
+'они корректно попали в WScript.Arguments вызываемого процесса).
+function argsStrToArray(ByVal s)
+	dim i, ch, inQuotes, cur, arr, cnt
+	redim arr(Len(s))
+	cnt = 0
+	inQuotes = false
+	cur = ""
+	for i = 1 to Len(s)
+		ch = Mid(s, i, 1)
+		if ch = Chr(34) then
+			inQuotes = not inQuotes
+			cur = cur & ch
+		elseif ch = " " and not inQuotes then
+			if Len(cur) > 0 then
+				arr(cnt) = cur
+				cnt = cnt + 1
+				cur = ""
+			end if
+		else
+			cur = cur & ch
+		end if
+	next
+	if Len(cur) > 0 then
+		arr(cnt) = cur
+		cnt = cnt + 1
+	end if
+	if cnt = 0 then
+		argsStrToArray = Array()
+	else
+		redim preserve arr(cnt - 1)
+		argsStrToArray = arr
+	end if
+end function
+
+'объединяет две строки аргументов так, что значения из override перекрывают
+'одноимённые из source (имя = всё до первого ':'), а новые имена добавляются в конец.
+'пример:  argsStrOverride("arg1 arg2:2", "arg2:7 arg4:false") = "arg1 arg2:7 arg4:false"
+'учитывает кавычки (значения с пробелами оборачиваются в "...").
+function argsStrOverride(ByVal source, ByVal override)
+	dim srcArr, ovrArr, i, j, srcName, ovrName, result
+	srcArr = argsStrToArray(source)
+	ovrArr = argsStrToArray(override)
+
+	'шаг 1: для каждого элемента source ищем override с тем же именем и подменяем
+	if IsArray(srcArr) and UBound(srcArr) >= 0 then
+		for i = 0 to UBound(srcArr)
+			srcName = argName(srcArr(i))
+			if IsArray(ovrArr) and UBound(ovrArr) >= 0 then
+				for j = 0 to UBound(ovrArr)
+					if Len(ovrArr(j)) > 0 then
+						ovrName = argName(ovrArr(j))
+						if srcName = ovrName then
+							srcArr(i) = ovrArr(j)
+							ovrArr(j) = ""  'помечаем как использованный
+							exit for
+						end if
+					end if
+				next
+			end if
+		next
+	end if
+
+	'шаг 2: собираем результат (source с подменами + остатки override)
+	result = ""
+	if IsArray(srcArr) and UBound(srcArr) >= 0 then
+		for i = 0 to UBound(srcArr)
+			if Len(result) > 0 then result = result & " "
+			result = result & srcArr(i)
+		next
+	end if
+	if IsArray(ovrArr) and UBound(ovrArr) >= 0 then
+		for j = 0 to UBound(ovrArr)
+			if Len(ovrArr(j)) > 0 then
+				if Len(result) > 0 then result = result & " "
+				result = result & ovrArr(j)
+			end if
+		next
+	end if
+	argsStrOverride = result
 end function
 
 
