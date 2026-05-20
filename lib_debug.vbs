@@ -46,54 +46,79 @@ Sub var_dump(expression)
     var_dump_helper expression,0
 End Sub
 
-Sub var_dump_helper(expression,tab)
+Sub var_dump_helper(expression, tab)
 
     If VarType(tab) <> 2 Then tab = 0
 
-    Dim strTab : strTab = String(tab,vbTab)
+    Dim strTab : strTab = String(tab, vbTab)
 
+    ' Р—Р°РіРѕР»РѕРІРѕРє РѕР±СЉРµРєС‚Р°
     If IsObject(expression) Then
-        msg_ "Dictionary Object(" & expression.count & ")" & vbCrLf
+        On Error Resume Next
+        Dim cls : cls = ""
+        cls = expression.Path_.Class
+        On Error GoTo 0
+
+        If cls <> "" Then
+            msg_ strTab & "WMI Object(" & cls & ")" & vbCrLf
+        Else
+            msg_ strTab & "Object" & vbCrLf
+        End If
     ElseIf IsArray(expression) Then
-        msg_ "Array(" & (uBound(expression)+1) & ")" & vbCrLf
+        msg_ strTab & "Array(" & (UBound(expression) + 1) & ")" & vbCrLf
     End If
 
-	msg_ strTab & "(" & vbCrLf
+    msg_ strTab & "(" & vbCrLf
 
-    Dim a,i
-    i = 0
+    Dim a, i : i = 0
+
+    ' ---------- WMI РѕР±СЉРµРєС‚ ----------
     If IsObject(expression) Then
-        For Each a In expression
-            msg_ strTab
-            If IsArray(a) or IsObject(a) Then
-                msg_ vbTab & "[] => "
-                call var_dump_helper(a,tab + 1)
-            ElseIf isArray(expression(a)) or isObject( expression(a) ) Then
-                msg_ vbTab & "[" & a & "] => "
-                call var_dump_helper(expression(a),tab + 1)
 
-            Else
-               msg_ vbTab & "[" & a & "]" & " => " & _
-                              gettype(expression(a)) & "(" & expression(a) & ")" & vbCrLf
-            End If
+        On Error Resume Next
+        Dim prop
+
+        ' WMI РѕР±СЉРµРєС‚С‹ РїРѕРґРґРµСЂР¶РёРІР°СЋС‚ Properties_
+        If Not IsEmpty(expression.Properties_) Then
+
+            For Each prop In expression.Properties_
+                msg_ strTab & vbTab & prop.Name & " => "
+
+                If IsObject(prop.Value) Or IsArray(prop.Value) Then
+                    var_dump_helper prop.Value, tab + 1
+                Else
+                    msg_ gettype(prop.Value) & "(" & prop.Value & ")" & vbCrLf
+                End If
+            Next
+
+            On Error GoTo 0
+            msg_ strTab & ")" & vbCrLf
+            Exit Sub
+        End If
+
+        On Error GoTo 0
+
+        ' РµСЃР»Рё РЅРµ WMI РѕР±СЉРµРєС‚ вЂ” fallback
+        For Each a In expression
+            msg_ strTab & vbTab & "[" & a & "] => " & TypeName(a) & vbCrLf
         Next
+
+    ' ---------- Array ----------
     ElseIf IsArray(expression) Then
         For Each a In expression
-            msg_ strTab
-            If IsArray(a) or IsObject(a) Then
-                msg_ vbTab & "[" & i & "] => "
-                call var_dump_helper(a,tab + 1)
+            msg_ strTab & vbTab & "[" & i & "] => "
+            If IsObject(a) Or IsArray(a) Then
+                var_dump_helper a, tab + 1
             Else
-                msg_ vbTab & "[" & i & "] => " & _
-                               gettype(a) & "(" & a & ")" & vbCrLf
+                msg_ gettype(a) & "(" & a & ")" & vbCrLf
             End If
-
-            i =  i+1
+            i = i + 1
         Next
+
+    ' ---------- Scalar ----------
     Else
         msg_ strTab & gettype(expression) & "(" & expression & ")" & vbCrLf
     End If
 
     msg_ strTab & ")" & vbCrLf
-
 End Sub
