@@ -16,26 +16,40 @@ Option explicit
 Dim objGroupList: Set objGroupList = CreateObject("Scripting.Dictionary")
 objGroupList.CompareMode = vbTextCompare 'это означает про при поиске в словаре регистр не будет иметь значения
 
-Dim objSysInfo : Set objSysInfo = CreateObject("ADSystemInfo")
-'Сразу проинициализируем все переменные, раз либу подключили - значит пригодится
-' Экранируем символы прямого слэша "/\" обратным слэшем
-' Остальные символы, требующие экранирования, уже обрабатываются.
-on error resume next
-Dim strUserDN : strUserDN = Replace(objSysInfo.userName, "/", "\/")
-Dim strComputerDN : strComputerDN = Replace(objSysInfo.computerName, "/", "\/")
-on error goto 0
+Dim objSysInfo, strUserDN, strComputerDN, objUser, objComputer, adComputerInitError
 
-' Получаем объекты пользователя и компьютера через провайдер LDAP.
-Dim objUser : if (Len(strUserDN)) then 
-	Set objUser = getADObject (strUserDN)
-else 
-	debugMsg "Cant init AD USER object (" & strUserDN & ")"
-end if
-Dim objComputer : if (Len(strComputerDN)) then 
-	Set objComputer = getADObject (strComputerDN)
-else 
-	debugMsg "Cant init AD COMPUTER object (" & strComputerDN & ")"
-end if
+' WSF может записать причину сбоя после открытия своего журнала.
+On Error Resume Next
+Set objSysInfo = CreateObject("ADSystemInfo")
+If Err.Number <> 0 Then
+	adComputerInitError = "CreateObject(ADSystemInfo): 0x" & Hex(Err.Number) & " " & Err.Description
+Else
+	' Ошибка чтения пользователя не должна прерывать поиск компьютера.
+	strUserDN = Replace(objSysInfo.UserName, "/", "\/")
+	Err.Clear
+	strComputerDN = Replace(objSysInfo.ComputerName, "/", "\/")
+	If Err.Number <> 0 Then
+		adComputerInitError = "ADSystemInfo.ComputerName: 0x" & Hex(Err.Number) & " " & Err.Description
+	End If
+	Err.Clear
+
+	If Len(strUserDN) > 0 Then
+		Set objUser = getADObject(strUserDN)
+	Else
+		DebugMsg "Cant init AD USER object (" & strUserDN & ")"
+	End If
+	Err.Clear
+
+	If Len(strComputerDN) > 0 Then
+		Set objComputer = getADObject(strComputerDN)
+		If Err.Number <> 0 Then
+			adComputerInitError = "getADObject: 0x" & Hex(Err.Number) & " " & Err.Description
+		End If
+	ElseIf Len(adComputerInitError) = 0 Then
+		adComputerInitError = "ADSystemInfo.ComputerName returned an empty DN"
+	End If
+End If
+On Error GoTo 0
 
 'Получаем объект из АД сначала через ГК, если не выщло то через ЛДАП
 Function getADObject(ByVal strObjectDN)
@@ -49,7 +63,7 @@ Function getADObject(ByVal strObjectDN)
 	' GC:// is faster and avoids RODC, but for user/computer it returns memberOf
 	' containing only Universal groups - Global and Domain Local memberships
 	' are not visible through GC. If memberOf comes back Empty, rebind via LDAP.
-	Dim objResult, objClass, mo, objLDAP
+	Dim objResult, objClass, mo, objLDAP, bindError, bindSource, bindDescription
 	On Error Resume Next
 		Set objResult = GetObject("GC://" & strObjectDN)
 		If Err Then
@@ -57,7 +71,15 @@ Function getADObject(ByVal strObjectDN)
 			Msg("Switchin to LDAP://" & strObjectDN)
 			Err.Clear
 			Set objResult = GetObject("LDAP://" & strObjectDN)
-			If Err Then Msg("Got err accessing LDAP://" & strObjectDN)
+			If Err.Number <> 0 Then
+			' Передаём вызывающему исходную ошибку LDAP, если оба провайдера недоступны.
+			bindError = Err.Number
+			bindSource = Err.Source
+			bindDescription = Err.Description
+			Msg "Got err accessing LDAP://" & strObjectDN
+			On Error GoTo 0
+			Err.Raise bindError, bindSource, bindDescription
+		End If
 		Else
 			objClass = LCase(objResult.Class)
 			If (objClass = "user" Or objClass = "computer") Then
